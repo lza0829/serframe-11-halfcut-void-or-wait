@@ -95,6 +95,26 @@ def api_synth():
     return ui_only(suite.run_synth())
 
 
+@app.post("/api/halfcut")
+def api_halfcut():
+    return ui_only(suite.half_cut_view())
+
+
+@app.post("/api/synthgate")
+def api_synthgate():
+    return ui_only(suite.synth_gate_view())
+
+
+@app.post("/api/policy/{mode}")
+def api_policy(mode: str):
+    try:
+        return ui_only(suite.set_policy_view(mode))
+    except ValueError as exc:
+        return ui_only(
+            {"title": "半截口径", "summary": str(exc), "lines": ["可选：void / wait"], "ok": False}
+        )
+
+
 @app.post("/api/suite")
 def api_suite():
     return ui_only(suite.run_suite())
@@ -103,3 +123,21 @@ def api_suite():
 @app.get("/api/guide")
 def api_guide():
     return ui_only(suite.guide_view())
+
+
+@app.get("/api/policy")
+def api_policy_get():
+    from harness import half_cut, policy
+
+    v = half_cut.verdict()
+    return ui_only(
+        {
+            "title": "半截口径",
+            "summary": f"当前「{policy.label()}」，样本{'已'}跑" if half_cut.ran() else f"当前「{policy.label()}」",
+            "lines": [
+                f"当前口径：{policy.label()}（{policy.get_mode()}）",
+                half_cut.summary_sentence(v),
+            ],
+            "ok": bool(v["aligned"] and v["control_ok"]) if half_cut.ran() else True,
+        }
+    )

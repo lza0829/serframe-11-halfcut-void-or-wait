@@ -22,7 +22,9 @@ const NAV = [
   ["/break", "断流标记"],
   ["/loop", "回路对读"],
   ["/neighbor", "邻线禁串"],
+  ["/half", "半截波形门"],
   ["/synth", "综合晾单"],
+  ["/synthgate", "综合晾单门"],
   ["/suite", "通关并卷"],
   ["/guide", "入门说明"],
 ];
@@ -117,6 +119,75 @@ function Page({ title, path, method = "GET", runLabel }) {
   );
 }
 
+function PolicySwitch() {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const post = useCallback(async (path) => {
+    setBusy(true);
+    setErr("");
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      setData(await res.json());
+    } catch (e) {
+      setErr(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  return (
+    <section className="panel">
+      <div className="panel-tools">
+        <button type="button" disabled={busy} onClick={() => post("/api/policy/void")}>
+          {busy ? "处理中…" : "切到作废无字"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => post("/api/policy/wait")}>
+          {busy ? "处理中…" : "切到等到止位"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => post("/api/halfcut")}>
+          {busy ? "处理中…" : "跑半截波形门"}
+        </button>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {data?.ok === true && <span className="chip ok">本项过关</span>}
+      {data?.ok === false && <span className="chip bad">本项未过</span>}
+      <h2>{data?.title || "半截口径"}</h2>
+      <p className="summary">{data?.summary || "选择一种半截口径，样本会随之重跑核对。"}</p>
+      {!!data?.lines?.length && (
+        <ol className="facts">
+          {data.lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ol>
+      )}
+      {data?.table?.headers && (
+        <table>
+          <thead>
+            <tr>
+              {data.table.headers.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {(data.table.rows || []).map((row, i) => (
+              <tr key={i}>
+                {row.map((cell, j) => (
+                  <td key={j}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 function Shell({ children }) {
   return (
     <div className="shell">
@@ -164,9 +235,14 @@ export default function App() {
           path="/neighbor"
           element={<Page title="邻线禁串" path="/api/neighbor" method="POST" runLabel="跑邻线" />}
         />
+        <Route path="/half" element={<PolicySwitch />} />
         <Route
           path="/synth"
           element={<Page title="综合晾单" path="/api/synth" method="POST" runLabel="跑综合" />}
+        />
+        <Route
+          path="/synthgate"
+          element={<Page title="综合晾单门" path="/api/synthgate" method="POST" runLabel="跑门禁" />}
         />
         <Route
           path="/suite"

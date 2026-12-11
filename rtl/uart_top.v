@@ -18,7 +18,11 @@ module uart_top (
     output wire       frame_err,
     output wire       parity_err,
     output wire       break_seen,
-    output wire       sticky
+    output wire       sticky,
+    output wire       rx_half_cut,
+    output wire       rx_voided,
+    output wire [1:0] rx_cut_class,
+    output wire [1:0] rx_cut_site
 );
     wire tick;
     wire parity_bit;
@@ -50,7 +54,9 @@ module uart_top (
         .clk(clk), .rst_n(rst_n), .tick(tick), .line_in(line_rx),
         .use_parity(use_parity), .expect_odd(odd_mode),
         .busy(rx_busy), .data(rx_data), .frame_err(frame_err),
-        .parity_err(parity_err), .done(rx_done)
+        .parity_err(parity_err), .done(rx_done),
+        .half_cut(rx_half_cut), .voided(rx_voided), .cut_class(rx_cut_class),
+        .cut_site(rx_cut_site)
     );
 
     wire [7:0] hold_count;
